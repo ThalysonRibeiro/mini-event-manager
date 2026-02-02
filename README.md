@@ -1,130 +1,71 @@
-# 🚀 Next.js Clean Template
+# 🎯 Desafio de Sobriedade: Mini Event Manager
 
-Um template **clean** e minimalista do Next.js — ideal para iniciar novos projetos com uma base consistente e organizada.
-
-## 🧱 Estrutura do projeto
-
-```
-.
-├── src/
-│   ├── app/               # Estrutura App Router do Next.js
-│   ├── components/        # Componentes reutilizáveis
-│   ├── lib/               # Funções helpers e utilitárias
-│   ├── styles/            # Estilos globais (Tailwind ou CSS)
-│   └── types/             # Tipos TypeScript globais
-│
-├── .eslintrc.json         # Configuração do ESLint
-├── .prettierrc            # Configuração do Prettier
-├── .prettierignore         # Arquivos ignorados pelo Prettier
-├── tsconfig.json           # Configuração do TypeScript
-├── package.json
-└── README.md
-```
+**Regra de Ouro:** ZERO IA. Use apenas documentação oficial (Next.js, Prisma, MDN).
+**Tempo estimado:** 1h30 - 3h.
 
 ---
 
-## ⚙️ Tecnologias incluídas
+## 🚀 O Desafio
 
-- 🟦 **Next.js** (versão mais recente)
-- ⚡ **TypeScript**
-- 💅 **Prettier** — formatação de código automática
-- 🧹 **ESLint** — análise estática e boas práticas
-- 🎨 **Tailwind CSS** (opcional)
+Você vai construir um **Sistema de Venda de Ingressos** simplificado.
+O objetivo não é o layout bonito, é a **lógica funcionando**.
 
----
+### 1. Stack
 
-## 🧰 Como usar este template
+- **Next.js** (App Router)
+- **Prisma** (SQLite para não perder tempo com Docker)
+- **Tailwind** (Opcional, pode ser CSS puro)
+- **Server Actions** (Recomendado) ou API Routes
 
-### 1️⃣ Criar novo projeto a partir deste template
+### 2. O Banco de Dados (Schema)
 
-```bash
-npx create-next-app@latest -e https://github.com/ThalysonRibeiro/next-base-clean nome-do-projeto
-```
+Você precisa criar algo parecido com isso (pode adaptar):
 
-ou com **pnpm**:
-
-```bash
-pnpm create next-app -e https://github.com/ThalysonRibeiro/nextjs-clean-template nome-do-projeto
-```
-
----
-
-### 2️⃣ Instalar dependências
-
-```bash
-npm install
-# ou
-pnpm install
-# ou
-yarn install
-```
+- **Event**
+  - `id`: String (UUID)
+  - `name`: String
+  - `price`: Float
+  - `totalTickets`: Int (Total disponível)
+- **Ticket**
+  - `id`: String
+  - `eventId`: Relação com Event
+  - `customerEmail`: String (simulado)
 
 ---
 
-### 3️⃣ Rodar o projeto
+## 3. Requisitos Funcionais (O que tem que funcionar)
 
-```bash
-npm run dev
-# ou
-pnpm dev
-# ou
-yarn dev
-```
+### A. Dashboard de Eventos
 
-O servidor será iniciado em `http://localhost:3000`.
+1. Uma página listando todos os eventos.
+2. Cada card deve mostrar:
+   - Nome do evento
+   - Preço
+   - **Ingressos Restantes** (Cálculo: `Total - Vendidos`). ⚠️ **Aqui está o teste de lógica.**
 
----
+### B. Criação de Evento
 
-## 🎯 Padrões de código
+1. Um formulário simples para criar um evento novo.
+2. Campos: Nome, Preço, Quantidade de Ingressos.
 
-O template já vem configurado para funcionar com **Prettier + ESLint**.  
-O VSCode irá formatar automaticamente os arquivos ao salvar.
+### C. A Compra (O Teste Pleno)
 
-### `.prettierrc`
-```json
-{
-  "semi": false,
-  "singleQuote": true,
-  "tabWidth": 2,
-  "trailingComma": "none",
-  "printWidth": 100
-}
-```
-
-### `.prettierignore`
-```
-node_modules
-.next
-dist
-build
-coverage
-```
+1. No card do evento, um botão "Comprar Ingresso".
+2. Ao clicar:
+   - Pedir um email (pode ser um `prompt` do navegador ou input simples).
+   - Chamar uma Server Action.
+   - **VALIDAÇÃO CRÍTICA**: Verificar no backend se ainda tem ingresso. Se a UI diz que tem, mas o banco diz que acabou, deve dar erro!
+   - **Simulação de Pagamento**: Adicione um `await new Promise(r => setTimeout(r, 2000))` para simular o Stripe.
+   - Criar o registro na tabela `Ticket`.
+   - Revalidar a página (`revalidatePath`) para atualizar o contador de ingressos.
 
 ---
 
-## 🧩 Sugestão de extensões do VSCode
+## 4. Onde você vai travar (e como destravar sem IA)
 
-| Extensão | ID |
-|-----------|--------------------------------|
-| Prettier | `esbenp.prettier-vscode` |
-| Tailwind CSS IntelliSense | `bradlc.vscode-tailwindcss` |
-| ESLint | `dbaeumer.vscode-eslint` |
+1. **Contagem de Ingressos**: Você vai precisar agrupar dados (`_count` no Prisma ou contar no JS). Olhe a doc do Prisma sobre `Relation queries`.
+2. **Reatividade**: Atualizar o número de ingressos na tela sem dar F5. (Dica: Server Actions + `revalidatePath`).
+3. **Botão Loading**: Durante os 2 segundos de "fake delay", o botão tem que mostrar "Processando..." (Dica: `useFormStatus` ou state local).
 
----
-
-## 💡 Dica
-
-Se o Prettier não estiver formatando automaticamente, verifique no VSCode:
-1. O Prettier está instalado (`esbenp.prettier-vscode`)?  
-2. O arquivo `.prettierrc` existe na raiz do projeto?  
-3. `"editor.formatOnSave": true` está ativo nas configurações?  
-
----
-
-## 📄 Licença
-
-Este projeto está sob a licença MIT — sinta-se livre para usar e modificar.
-
----
-
-Feito com ❤️ por [Seu Nome]
+> **Note** Utilizei `$queryRaw` com SQL puro nas consultas ao invés das queries do Prisma, pra testar meu conhecimento de SQL na prática.
+> A decisão de calcular os ingressos restantes diretamente na query (`LEFT JOIN` + `GROUP BY`) foi pra evitar buscar todos os tickets e contar em memória, o que não escalaria bem.
